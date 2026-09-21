@@ -33,6 +33,43 @@ If upstream wrongly tracks a protected branch: `git branch --unset-upstream` (or
 
 Record for the final report: toplevel path, worktree?, branch, upstream, push target.
 
+## §0.5 Learn this repo's convention before writing any copy
+
+**The repo's own convention wins. Everything this skill says about message format, language, and scope is a default that applies only when the repo has no convention of its own.** A repo under a company-mandated workflow (a house `git-commit` skill, a CI check, a style guide) has one — follow it, and do not "correct" its commits toward this skill's defaults.
+
+The scripts below ship with this skill. Resolve the directory once — it is wherever this file's `scripts/` sits (a global install puts it at `~/.agents/skills/commit-and-push`):
+
+```bash
+CAP="${CREED_CAP:-$HOME/.agents/skills/commit-and-push}"   # or your checkout's skills/commit-and-push
+bash "$CAP/scripts/check-convention.sh" convention
+```
+
+It reads the repo's own history and reports what it found, with the source of every rule:
+
+```
+  scope            no   (detected (no-scope))
+  language         cjk  (detected (cjk))
+  subject limit    72 chars  (default ...)
+  types            feature fix bugfix hotfix refactor chore docs ...
+                          (config)
+```
+
+Rules come from three places, in this order:
+
+1. **`.creed/git-convention.conf` in the repo** — authoritative when present. This is how a repo with a mandated workflow pins it (the checker's header lists the keys).
+2. **Detected from history** — scope usage, language, and the type vocabulary. Reported as `detected (<what it saw>)`.
+3. **This skill's defaults** — only where neither exists. Reported as `default`, never as a fact about the repo.
+
+**Never infer the convention from the hostname.** A self-hosted GitLab named after its company says nothing about how its commits are written, and neither does a lone `.github/` directory in a GitLab project. Read the history or the config, or ask.
+
+Then run the gate:
+
+```bash
+bash "$CAP/scripts/install-hook.sh"        # installs a commit-msg hook for this repo
+```
+
+The hook blocks a non-compliant subject at commit time and names the rule and its source, so the message is fixed while the change is still in hand rather than after a push. It refuses to overwrite a hook it did not write — merge its one line in by hand instead. `--check` reports state, `--remove` uninstalls.
+
 ## §1 Inspect and plan batches
 
 ```bash
@@ -44,12 +81,14 @@ git log --oneline -10
 
 Split by **logical units** (each batch: one intent, independently reviewable):
 
-- Separate `feat` / `fix` / `refactor` / `test` / `docs` / `chore`
+- Separate feature / fix / refactor / test / docs / chore — using **this repo's own type words** (§0.5), not necessarily the ones listed here
 - Keep product code apart from pure tests/fixtures/recordings when the story differs
 - Split unrelated subsystems
 - Never smuggle drive-by cleanups into a feature commit
 
-Briefly list the batch plan (files + proposed `type(scope)`). **Execute by default**; ask only when batch ownership is ambiguous.
+Briefly list the batch plan (files + proposed `type`). **Execute by default**; ask only when batch ownership is ambiguous.
+
+**A repo may forbid batching** — e.g. a house workflow that mandates one `git add -A` commit. If its own convention says that, follow it and say so; a forced split is not worth breaking a mandated workflow over.
 
 ## §1.5 Voice
 
@@ -59,19 +98,35 @@ The commit is the closest piece of copy to what the user actually asked for — 
 
 Re-check: branch and upstream are not protected. Else **STOP**.
 
-For each batch, in order:
+### Staging: `add -A` first, then unstage the later batches
 
-1. `git add` **only** that batch's files
-2. `git diff --cached` to verify
-3. Write the message (Conventional Commits, **hard gate** — `type(scope): subject`, type from the standard enum, scope from repo convention):
-   - Subject: one line, ≤ ~50 chars, outcome verb first, language as the user writes (Chinese or English — no forced translation)
-   - Body (optional): 1–2 sentences on **why / outcome**, not a file dump
-   - Check it against "say it plainly" in [voice.md](voice.md) before committing
-4. Commit (no `--no-verify`, no `--no-gpg-sign`, no `git config` changes unless the user explicitly asks)
+Some workflows mandate `git add -A` so untracked files are never missed. That requirement is real, and it is not in conflict with batching — **stage everything, then unstage what does not belong to this batch**:
+
+```bash
+git add -A                                    # nothing untracked can be missed
+git restore --staged <the later batches' files>
+git diff --cached --stat                      # this batch, and only it
+```
+
+Unstaging only touches the index — the files stay in the working tree for their own batch. The one thing to watch: `git diff --cached` must be read **before** committing, because that is now the only place the batch boundary is visible.
+
+### Message
+
+The format comes from **this repo's convention** (§0.5), not from this file:
+
+- **Conventional shape** — `type: subject`, or `type(scope): subject` when the repo uses scopes. Check with `bash "$CAP/scripts/check-convention.sh" convention`; the hook blocks a subject that violates it.
+- **Language** — whatever the repo writes. Do not translate a repo's Chinese commits to English or the reverse to match this skill.
+- **Subject** — one line, outcome verb first, and short: the checker's limit is 72 by default. Say *why*, not which files.
+- **Body** (optional) — 1–2 sentences of context a reviewer needs.
+- Run the subject past the checker before committing rather than relying on the hook to catch it after the fact:
+
+```bash
+bash "$CAP/scripts/check-convention.sh" message "type: subject"
+```
 
 ```bash
 git commit -m "$(cat <<'EOF'
-feat(scope): short statement of intent
+type: short statement of intent
 
 Optional body for context reviewers need.
 EOF
@@ -82,19 +137,15 @@ PowerShell:
 
 ```powershell
 git commit -m @"
-feat(scope): short statement of intent
+type: short statement of intent
 
 Optional body for context reviewers need.
 "@
 ```
 
-Chinese example — same shape, user's own language:
+Read the hook's rejection as a fix instruction, not an obstacle: it names the rule and where the rule came from.
 
-```bash
-git commit -m "feat(scope): reject empty values before export"
-```
-
-5. `git status`. If a hook fails: **fix and make a NEW commit**. Do not amend unless all amend-safety conditions hold (user asked, or hook auto-modified files after a commit *you* created in this conversation; HEAD not pushed).
+Then `git status`. If a hook fails: **fix and make a NEW commit**. Do not amend unless all amend-safety conditions hold (user asked, or hook auto-modified files after a commit *you* created in this conversation; HEAD not pushed).
 
 Also:
 

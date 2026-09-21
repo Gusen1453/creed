@@ -9,13 +9,13 @@ update: Short-lived. Regenerate the whole body from `baseline..HEAD` on every pu
 
 ## Title
 
-`type(scope): summary` — Conventional, ≤ ~50 chars, outcome verb first.
+`type: summary`, or `type(scope): summary` where this repo uses scopes — check with `scripts/check-convention.sh convention` (§0.5 of [../references/commit.md](../references/commit.md)). One line, outcome verb first.
 
 ## Body — fill all four
 
 ```markdown
 ## What changed
-- <the user-visible outcome and why — covering every commit in this MR, not just the last one>
+- <the user-visible outcome and why — 1–3 bullets covering every commit in this MR, not just the last one>
 
 ## Where to check
 - **Environment:** <test env / branch deploy / the flag to switch on>
@@ -30,7 +30,7 @@ update: Short-lived. Regenerate the whole body from `baseline..HEAD` on every pu
 - [x] <command that actually ran, and its result>
 ```
 
-**Honesty rule:** `Already ran` is evidence, not a plan. A check you did not run belongs in `What to verify`.
+**Honesty rule:** `Already ran` is evidence, not a plan. A check you did not run belongs in `What to verify`. If there is genuinely no runtime check — a prose or config-only change — say that in one line rather than padding this block with self-checks.
 
 ## Add a section only when it applies
 

@@ -2,6 +2,8 @@
 
 Sections §4–§4.5 of **commit-and-push**: draft the title + description for the right *intent*, then detect/create/update the MR/PR. The commit/push side is [commit.md](commit.md); raw CLI traps are [host-cli.md](host-cli.md).
 
+**Before drafting anything, read this repo's convention** ([commit.md](commit.md) §0.5) — its title format, its language, and any body rules. `CAP="${CREED_CAP:-$HOME/.agents/skills/commit-and-push}"` for the checker paths below.
+
 ## §4 Draft MR/PR title and description (required)
 
 Base the copy on **all commits since the integration baseline**, not only the latest commit.
@@ -43,15 +45,21 @@ Each template has a required core (fill all four) plus an "add only when it appl
 - source is a fix, target is the **production** role, and it bypasses integration → hotfix
 - otherwise → generic
 
-Detect once per MR (§4.5 already has `source`/`target`); if the roles are ambiguous, use the generic template and say why. **Every template inherits the hard rules below** (Conventional title, honesty rule on what already ran, no secret/env values). The ship-to-production and hotfix templates replace the generic `## Test plan` with their own verification section — allowed; the honesty rule still applies.
+Detect once per MR (§4.5 already has `source`/`target`); if the roles are ambiguous, use the generic template and say why. **Every template inherits the hard rules below** (a title that passes this repo's checker, the honesty rule on what already ran, no secret/env values). The ship-to-production and hotfix templates replace the generic `## Test plan` with their own verification section — allowed; the honesty rule still applies.
 
 ### Title
 
-- One line, `type(scope): summary` — **Conventional, hard gate** (type from standard enum, scope from repo convention)
+- One line, `type: summary` or `type(scope): summary` — **must pass `scripts/check-convention.sh mr-title`**, which enforces this repo's type vocabulary, scope usage, and language rather than a fixed list
 - `type` = primary user-visible intent (don't stack every type)
-- Summary = **why / outcome**, ≤ ~50 chars of substance, outcome verb first, no stacked modifiers
-- Language as the user writes (Chinese / English) — the MR is written from its commits, not straight from the user's request ([voice.md](voice.md))
-- **Release/hotfix flows** may instead name the release/symptom (`release(vX.Y.Z): …` / `fix(scope): <symptom>`), per their template
+- Summary = **why / outcome**, outcome verb first, no stacked modifiers
+- Language and scope as **this repo** writes them, which is not always the user's language — check with `scripts/check-convention.sh convention` (§0.5 of [commit.md](commit.md)). The description's content comes from its commits, not straight from the user's request ([voice.md](voice.md))
+- **Release/hotfix flows** may instead name the release/symptom (`release(vX.Y.Z): …` / `fix: <symptom>`), per their template
+
+Validate before submitting, so the host's own normalizer never has to rewrite it:
+
+```bash
+bash "$CAP/scripts/check-convention.sh" mr-title "type: summary"
+```
 
 ### Description template — generic fallback
 
@@ -76,6 +84,22 @@ Detect once per MR (§4.5 already has `source`/`target`); if the roles are ambig
 - **Honesty rule:** nothing goes under `Already ran` unless it truly ran. A check you skipped moves to `To verify`
 - Tie items to the real risks in *this* diff (routing, config, compatibility, prompts, migrations, …)
 - Prefer behaviour checks over "coverage went up"
+- **No runtime check exists** (docs-only, config-only)? Say so in one line — `No runtime behaviour to verify; this change is prose/config only` — rather than padding `Already ran` with self-checks like "the links resolve". Link-checking your own diff is not verification of the change.
+
+### Keep it short (and check it)
+
+A description nobody finishes is a description nobody verifies. Length rules are the repo's if it has any; these are the defaults otherwise:
+
+- **Bullets: ~10 max**, each **≤72 characters**. Counted in *characters*, so Chinese bills about 3 bytes each — a bullet that looks short can be long.
+- **Do not hard-wrap at a fixed column.** A 200-character paragraph broken every 40 characters reads as three times the content; let each bullet be one line and the structure carry the scanning.
+- **No counts of your own diff.** "127 → 105 lines", "63 → 41 rules", "58 → 31 fields" are notes to yourself, not to the reader. State the outcome; cite a count only when a reader acts on it (e.g. version numbers, migration size).
+- If a repo pins body rules, `scripts/check-convention.sh mr-body <file>` enforces them:
+
+```bash
+bash "$CAP/scripts/check-convention.sh" mr-body /tmp/pr-body.md
+```
+
+Unset rules are not checked and the checker says so — a green result means "the rules this repo sets are satisfied", never "this is a good description".
 
 ### Issue linkage (closing keyword)
 

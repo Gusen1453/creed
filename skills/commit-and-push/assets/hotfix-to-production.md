@@ -9,7 +9,7 @@ update: One-shot and short, usually one commit. Regenerate from `baseline..HEAD`
 
 ## Title
 
-`fix(scope): <the symptom, not the code>` — e.g. `fix(order): duplicate settlement on payment callback`.
+`type: <the symptom, not the code>` — e.g. `fix: duplicate settlement on payment callback`. Use the type and scope (if any) this repo actually uses; check with `scripts/check-convention.sh convention` (§0.5 of [../references/commit.md](../references/commit.md)).
 
 ## Body — fill all four
 

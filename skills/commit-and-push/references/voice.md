@@ -27,10 +27,10 @@ Use the first of these that exists:
 
 ## Say it plainly (applies to every piece of copy)
 
-- One line, ≤ ~50 chars of substance
+- One line, ≤ ~50 chars of substance (72 is the hard ceiling `scripts/check-convention.sh` enforces)
 - Start with the **result verb** — add, ship, route, expose, fix, drop — not a stack of adjectives
 - No vague verbs ("improve", "better", "make nicer"), no piled modifiers, no list of file names
 - `type` = the main user-visible intent; don't stack every type that applies
-- Language follows the user (Chinese or English); the `type(scope):` format does not bend
+- **Language and scope follow the repo, not the user's message** — run `scripts/check-convention.sh convention`; a repo whose commits are Chinese gets Chinese commits even when the conversation is English, and vice versa. This is the one place where "match the user's language" does not apply.
 
 **One exception — bug issue titles.** A symptom title ("crashes when exporting an empty row") is correct and must not be rewritten into result-verb form ("fix export crash"), which describes a fix that hasn't happened yet. See the `issue` skill's title rule.

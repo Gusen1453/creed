@@ -9,7 +9,7 @@ update: Long-lived; it accumulates features for weeks. Keep the existing prose v
 
 ## Title
 
-Name the release, not a commit: `release(vX.Y.Z): <theme>`, or `<integration> → <production>: <date>`.
+Name the release, not a commit: `release(vX.Y.Z): <theme>`, or `<integration> → <production>: <date>` — adapted to the release-title style this repo already uses (§6.1 of [../references/release.md](../references/release.md)). If the repo's MR titles are plain Conventional, use that instead.
 
 ## Body — fill all four
 
