@@ -128,7 +128,17 @@ Detect whether an MR/PR already exists for **this branch on origin**. Result dri
 3. **MR/PR found → UPDATE it automatically** (no question — the user asked for automatic sync). Determine **state** first:
 
    - **opened** → update the title/body (below).
-   - **merged/closed** → do **not** offer to create a new one silently; report it and ask (a merged MR means the branch already shipped — a new MR is usually a mistake).
+   - **merged/closed** → **judge by the merged MR's target branch, not by the fact that it merged.** The target tells you whether the branch has shipped or is still in the verification loop:
+
+     | The merged MR's target | What it means | What to do |
+     |---|---|---|
+     | the **verification/integration** branch (`test`, `dev`, `qa`, `staging`, …) | the branch passed a round of verification; it has **not** shipped | **Reuse the branch.** Keep committing to it and create a new MR to the same target. Do not create a new branch for another verification round. |
+     | the **production** branch (`main`, `master`, `pro`, `prod`, `release`) | the work shipped; this branch is spent | Report it and **ask** — a new MR off a shipped branch is usually a mistake (new work belongs on a branch cut from production, or off a still-live integration branch). |
+     | unclear (no target recorded, or the roles are ambiguous) | — | Say what you found and ask, rather than guessing either way. |
+
+     This is the one place where "is this branch spent?" is **not** answered by `merged`, and getting it backwards is expensive in both directions: refusing to reuse a verification branch forces a pointless rebranch every QA round, and reusing a shipped one puts unrelated work on top of a released commit.
+
+     A repo may also pin a reuse policy of its own rather than leaving it to be inferred. The checker only covers message rules, so when the branch roles are unclear, read the repo's own workflow docs or ask — do not default to "merged means new branch".
 
    Regenerate the description from `baseline..HEAD` (§4 — baseline = this MR's target base), write it to a temp file, then update:
 
