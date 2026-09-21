@@ -18,7 +18,7 @@
 # Pin this repo's convention instead of leaving it to detection by writing
 # .creed/git-convention.conf — keys: allow_scope, require_scope,
 # subject_language, subject_max_chars, types, mr_body_max_bullets,
-# mr_body_max_bullet_chars, signature.
+# mr_body_max_bullet_chars, mr_title_language, signature.
 set -uo pipefail
 
 CONFIG_FILE=".creed/git-convention.conf"
@@ -174,6 +174,25 @@ resolve() {
     SRC_LANGUAGE="config"
   fi
 
+  # MR titles are checked separately from commit subjects, because a repo's commit
+  # language does not predict its title language. Measured in the creed repo: every
+  # commit subject is English while most of its PR titles are Chinese — inferring
+  # one from the other there is a false positive, not a stricter check.
+  #
+  # So: a repo that *pins* its subject language has a mandated workflow, and that
+  # workflow governs its titles too, so carry it over. A repo whose language we
+  # merely detected has no such signal, and titles default to unchecked.
+  RULE_TITLE_LANGUAGE="$(cfg mr_title_language || true)"
+  if [ -n "$RULE_TITLE_LANGUAGE" ]; then
+    SRC_TITLE_LANGUAGE="config (mr_title_language)"
+  elif [ "$SRC_LANGUAGE" = "config" ]; then
+    RULE_TITLE_LANGUAGE="$RULE_LANGUAGE"
+    SRC_TITLE_LANGUAGE="config (subject_language — a pinned workflow governs titles too)"
+  else
+    RULE_TITLE_LANGUAGE="either"
+    SRC_TITLE_LANGUAGE="default (not checked — this repo's commit language is '$LANGUAGE', and measured repos whose commits are 'x' still write titles in 'y'; pin mr_title_language to enforce)"
+  fi
+
   RULE_MAX_CHARS="$(cfg subject_max_chars || true)"
   if [ -z "$RULE_MAX_CHARS" ]; then
     RULE_MAX_CHARS=72
@@ -209,7 +228,7 @@ ok()   { printf '  ok %s\n' "$1"; }
 type_list() { printf '%s' "$RULE_TYPES" | tr ' ' '\n' | grep . | head -10 | tr '\n' ' ' | sed 's/ *$//'; }
 
 validate_subject() {
-  local subject="$1" label="${2:-commit subject}"
+  local subject="$1" label="${2:-commit subject}" lang_rule="${3:-$RULE_LANGUAGE}" lang_src="${4:-$SRC_LANGUAGE}"
   local type scope desc n dn
 
   if [ -z "$subject" ]; then fail "$label is empty"; return; fi
@@ -238,13 +257,13 @@ validate_subject() {
     fail "$label is missing a scope, which this repo requires"
   fi
 
-  if [ "$RULE_LANGUAGE" = "cjk" ] && ! has_cjk "$desc"; then
+  if [ "$lang_rule" = "cjk" ] && ! has_cjk "$desc"; then
     fail "$label describes in Latin script, but this repo writes descriptions in Chinese"
-    fail "    source: $SRC_LANGUAGE"
+    fail "    source: $lang_src"
   fi
-  if [ "$RULE_LANGUAGE" = "latin" ] && has_cjk "$desc"; then
+  if [ "$lang_rule" = "latin" ] && has_cjk "$desc"; then
     fail "$label describes in Chinese, but this repo writes descriptions in English"
-    fail "    source: $SRC_LANGUAGE"
+    fail "    source: $lang_src"
   fi
 
   n="$(char_count "$subject")"
@@ -343,7 +362,7 @@ JSON
     ;;
 
   message)  resolve; validate_subject "${2:-}" "commit subject" ;;
-  mr-title) resolve; validate_subject "${2:-}" "MR title" ;;
+  mr-title) resolve; validate_subject "${2:-}" "MR title" "$RULE_TITLE_LANGUAGE" "$SRC_TITLE_LANGUAGE" ;;
   mr-body)  resolve; validate_body "${2:-}" ;;
 
   *)
