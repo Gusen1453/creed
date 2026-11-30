@@ -114,6 +114,7 @@ stays the spec; only the review-boundaries option drops).
 | Stage handoff — the user decides what happens next | the producing skill's **Hand-off** section (options vary; `issue` has none) |
 | Review a spec / plan / structure decision as its own object (not code) | **review** (routes to `references/{spec,plan,solid}.md`) |
 | User asks to commit / push / open a PR (PR needs a Test plan) | **commit-and-push** |
+| Split a big task across concurrent agents; orchestrate subagents / worktrees / handoffs | **agent-swarm** (optional companion, not a flow stage) |
 
 Common pairings:
 

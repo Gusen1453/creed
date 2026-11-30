@@ -23,8 +23,9 @@ Use **both** if you want. Creed’s edge is *closer to real software engineering
 | **5. Decisions vs facts**               | Ask the human how their own repo works; stay “neutral” on choices | `grill` + `write-spec` — look up facts; recommend with user-visible upside/cost; lock what/why in a scenario-driven spec |
 
 
-**Superpowers remains better at:** multi-harness install, git worktrees, subagent orchestration, long autonomous execution.  
-**Creed remains better at:** test ROI, design-for-testability, anti-formalism, PR proof, opinionated engineering choices.
+**Superpowers remains better at:** multi-harness install, git worktrees, long autonomous execution.  
+**Creed remains better at:** test ROI, design-for-testability, anti-formalism, PR proof, opinionated engineering choices.  
+(Creed now ships an **agent-swarm** companion for the orchestration layer too — see below — but the moats stay the point.)
 
 ```
 Superpowers  ≈  how the agent factory runs
@@ -100,6 +101,15 @@ using-creed
 | ------------------- | ----------------------------------------------------------- |
 | **commit-and-push** | Batched commits; push feature branch; PR with **Test plan** |
 
+
+### Orchestration (optional companion)
+
+
+| Skill           | Use when                                                                                                                                                    |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **agent-swarm** | A complex task should be split across concurrent agents — DAG decomposition, contract-first freezing, worktree isolation, handoff/anti-merge-disaster protocol |
+
+`agent-swarm` sits **outside** Creed's five moats: it is the "how the agent factory runs" layer Superpowers is strong at, included so a Creed-only install still has an opinionated swarm playbook. It doesn't change the flow above.
 
 ### Roadmap
 
